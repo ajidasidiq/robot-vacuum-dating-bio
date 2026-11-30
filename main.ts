@@ -9,9 +9,11 @@
 // UTF-8 text of 1 to 160 characters, not only whitespace, so the line is
 // validated here before anything is written.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
-const OUT_PATH = "/output/entry.txt";
+// The output directory is /output by default, overridable for local runs.
+const OUT_DIR = process.env.OUTPUT_DIR ?? "/output";
+const OUT_PATH = `${OUT_DIR}/entry.txt`;
 const MAX_CHARS = 160;
 
 const BIO =
@@ -34,7 +36,12 @@ function validateBio(text: string): void {
 }
 
 validateBio(BIO);
-mkdirSync("/output", { recursive: true });
+mkdirSync(OUT_DIR, { recursive: true });
 writeFileSync(OUT_PATH, BIO, "utf8");
+// Read back what the gate will read: the file must hold exactly the bio,
+// so a partial or failed write is caught here instead of entering broken.
+if (readFileSync(OUT_PATH, "utf8") !== BIO) {
+  throw new Error("entry.txt does not match the bio");
+}
 console.log(`wrote ${BIO.length} characters to ${OUT_PATH}`);
 console.log(BIO);
